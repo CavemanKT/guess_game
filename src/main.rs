@@ -1,12 +1,29 @@
 use std::io;
 use rand::Rng;
 use std::cmp::Ordering;
+use std::fs;
+use std::path::Path;
 
 fn main() {
     // generate a random number between 1 and 100
     let secret_number = rand::thread_rng().gen_range(1..=100);
     let mut tries = 0;
     let mut previous_guess: Option<u32> = None;
+
+    let mut high_score = None;
+    if Path::new("high_score.txt").exists() {
+        if let Ok(content) = fs::read_to_string("high_score.txt") {
+            if let Ok(score) = content.trim().parse::<u32>(){
+                high_score = Some(score);
+            }
+        }
+    }
+
+    if let Some(score) = high_score {
+        println!("High score: {}", score);
+    } else {
+        println!("No high score yet.");
+    }
 
     println!("Enter a number between 1 and 100:");
 
@@ -47,7 +64,24 @@ fn main() {
             Ordering::Equal => {
                 println!("You win!");
                 println!("You took {} tries", tries);
+                
+                // update and save the high score if this run is better
+                let is_new_record = match high_score {
+                    Some(old) => tries < old,
+                    None => true,
+                };
+
+                if is_new_record {
+                    println!("New high score!");
+                    high_score = Some(tries);
+                    if let Err(e) = fs::write("high_score.txt", high_score.unwrap().to_string()) {
+                        println!("Failed to save the high score: {}", e);
+                    }
+                }
+                
                 break; // exit the loop (game ends)
+
+                
             }
         }
 
